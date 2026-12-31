@@ -1,0 +1,5 @@
+-- Intentionally empty.
+-- GymTrack seeds no exercises and commits no allowlisted emails.
+-- Add allowlisted emails in the Supabase SQL editor or Table Editor:
+--   insert into public.allowed_emails (email) values ('you@example.com')
+--   on conflict (email) do nothing;

@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reset your GymTrack password</title>
+  </head>
+  <body style="margin:0;padding:24px;background:#11100E;color:#EDE8DF;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:0 auto;background:#1A1916;border:1px solid #38352F;border-radius:16px;">
+      <tr>
+        <td style="padding:32px 28px;">
+          <p style="margin:0 0 8px;font-size:14px;color:#A09B92;">GymTrack</p>
+          <h1 style="margin:0 0 20px;font-size:24px;line-height:1.25;font-weight:600;color:#EDE8DF;">Reset your password</h1>
+          <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#A09B92;">We received a request to reset the password for your GymTrack account. Follow the link below to choose a new one.</p>
+          <p style="margin:0 0 24px;">
+            <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery&next=%2Freset-password" style="display:inline-block;padding:14px 22px;background:#EDE8DF;color:#11100E;text-decoration:none;border-radius:12px;font-weight:600;">Reset password</a>
+          </p>
+          <p style="margin:0;font-size:13px;line-height:1.6;color:#A09B92;">If you did not ask to reset your password, you can ignore this email. The link expires in one hour.</p>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

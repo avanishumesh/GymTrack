@@ -1,0 +1,68 @@
+@import "tailwindcss";
+
+/*
+ * GymTrack palette — the single source of truth for every colour in the app.
+ * Warm black, flat cards, no gradients and no shadows.
+ */
+:root {
+  --background: #11100e;
+  --card: #1a1916;
+  --ink: #ede8df;
+  --muted: #a09b92;
+  --line: #38352f;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --font-sans: var(--font-plex-mono);
+  --font-mono: var(--font-plex-mono);
+}
+
+@layer base {
+  html {
+    max-width: 100%;
+    background-color: var(--background);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    max-width: 100%;
+    overflow-x: clip;
+    background-color: var(--background);
+    color: var(--ink);
+    font-family:
+      var(--font-plex-mono), ui-monospace, SFMono-Regular, Menlo, Consolas,
+      "Liberation Mono", monospace;
+  }
+
+  ::selection {
+    background-color: var(--line);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  button,
+  a,
+  input {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+  }
+}
