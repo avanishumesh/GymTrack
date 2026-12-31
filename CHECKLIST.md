@@ -3,30 +3,39 @@
 Verification date: **31 December 2026**
 Environment: Windows, Node.js 24.19.0, npm 12.x, local Supabase stack (CLI 3.8.0, API
 `http://127.0.0.1:54321`, Postgres in Docker), production build served with
-`npm run start` at `http://localhost:3000`.
+`npm run start` at `http://localhost:3000`. Hosted deployment: Vercel project
+`gymtrack` → `https://gymtrack-sigma-nine.vercel.app` (functions in `bom1`), Supabase
+project `GymTrack` (`hyqenhdeeyqspqheszrg`, `ap-south-1`).
 
 **Verdicts:** `PASS` = verified here with the evidence cited; `FAIL` = requirement not
-met; `NOT VERIFIED` = depends on a hosted/external service that was not available in
-this environment (setup steps are documented in `README.md`).
+met; `NOT VERIFIED` = depends on an external service or setup that was not available
+in this environment (steps are in `README.md`).
 
 ## Result summary
 
 | Verdict | Count |
 | --- | --- |
-| PASS | 88 |
+| PASS | 95 |
 | FAIL | 0 |
-| NOT VERIFIED | 3 |
+| NOT VERIFIED | 1 |
 
 All in-scope application, database, security, design and export requirements passed
-local verification. The three `NOT VERIFIED` items are hosted deployment steps
-(Supabase dashboard/SMTP, GitHub, Vercel) — see §12.
+local verification (88 items). The hosted deployment items (7) passed: hosted
+Supabase project/migration, allowlist hook, hosted auth URLs, custom SMTP with
+token-hash templates, real email delivery to the account's inbox, Vercel production
+deployment, and live end-to-end checks. One hosted/external item remains
+`NOT VERIFIED`: pushing the new deployment files to GitHub — see §12.
 
-Browser checks were run against the production build using the in-app browser for
-end-to-end flows and headless Chrome (Playwright) for viewport, timezone and download
-automation. Verification scripts and screenshots were kept outside the repository in
+Browser checks were run against the local production build using the in-app browser
+for end-to-end flows and headless Chrome (Playwright) for viewport, timezone and
+download automation; the live deployment was checked with the in-app browser plus
+REST calls. Verification scripts and screenshots were kept outside the repository in
 the session's temporary workspace; every test result quoted below comes from those
 runs. The local database ends in a clean test state (4 allowlisted users, no formula
-test rows); test data was never committed and no credentials are stored in this file.
+test rows). The hosted database holds one allowlist row (`tacticalslayer007@gmail.com`),
+one confirmed user with that email, and only that user's own exercises and sets; all
+temporary test users, test allowlist rows and test data were removed. Test data was
+never committed and no credentials are stored in this file.
 
 ---
 
@@ -35,7 +44,7 @@ test rows); test data was never committed and no credentials are stored in this 
 | ID | Requirement | Result | Evidence |
 | --- | --- | --- | --- |
 | D1 | `PLAN.md` produced first, covering architecture, schema, RLS, phases and resolved gaps | PASS | `PLAN.md` (342 lines) with architecture, routes, schema, RLS, validation, UI, export, file tree, build gates and numbered assumptions; written before implementation. |
-| D2 | Deliver code, SQL, `.env.example`, `README.md`, `PLAN.md`, checklist | PASS | Repository contains the Next.js app under `src/`, migration `supabase/migrations/20261231000000_init.sql`, `supabase/config.jsonc`, email templates, `.env.example`, `README.md`, `PLAN.md`, this `CHECKLIST.md`. |
+| D2 | Deliver code, SQL, `.env.example`, `README.md`, `PLAN.md`, checklist | PASS | Repository contains the Next.js app under `src/`, migration `supabase/migrations/20261231000000_init.sql`, `supabase/config.jsonc`, email templates, `vercel.json`, `.vercelignore`, `.env.example`, `README.md`, `PLAN.md`, this `CHECKLIST.md`. |
 | D3 | Build in 5 phases (auth/DB/RLS → exercises → logger → history → export) with typecheck, lint and build after each phase | PASS | Phases completed in order in the build session; `npm run typecheck`, `npm run lint` and `npm run build` were run and passed after each phase before the next began. Final tree re-checked in §11. |
 | D4 | Deliver a completed checklist with PASS/FAIL/NOT VERIFIED and evidence | PASS | This file. |
 | D5 | Do not build out-of-scope features (emailing exports, charts, offline sync, native app, admin panel, sharing, extras) | PASS | Scope audit in U9: no chart, sharing, sync, native, admin or email-export code or routes exist. |
@@ -87,8 +96,8 @@ test rows); test data was never committed and no credentials are stored in this 
 | SEC7 | Reps must be a positive whole number on client, server and database | PASS | Client rejects empty, `0`, `2.5`, `-2`, `abc`, `100001` with `aria-invalid="true"`. Server direct calls reject `0`, `2.5`, `100001`. DB: `sets_reps_check` (`reps > 0 and reps <= 100000`); REST rejects 0, -5, 100001 → `23514`, 1.5 → `22P02`; boundary 1 and 100000 accepted. |
 | SEC8 | Exercise names and muscle groups validated at every layer | PASS | Name trimmed 1–60 chars; group must be one of the 9 built-in groups; active duplicates rejected case-insensitively. Client: blank add/rename and duplicate errors. Server Action tests: blank name and invalid group rejected. DB: `23514` for bad group, untrimmed, 61-char and empty names; `23505` for duplicate active name (case-insensitive); archived name reuse allowed. |
 | SEC9 | Server never trusts client user id, email or timestamps | PASS | Every action scopes queries with `eq("user_id", auth.user.id)` and RLS; `user_id` comes from verified claims; `logged_at` is only ever the DB default `clock_timestamp()` (insert objects contain only user_id, exercise_id, weight, reps); weights/reps are numbers from Zod. |
-| SEC10 | Only Supabase URL and publishable key in env/browser | PASS | `.env.local` has exactly `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (local publishable key only). `src/` reads only those two `NEXT_PUBLIC_*` vars (plus `NODE_ENV` for the request origin); no service-role/secret key exists anywhere in the repo or app code. |
-| SEC11 | No secrets in Git; `.env.example` is a safe template | PASS | `.gitignore` has `.env*` and `!.env.example`; verified in a throwaway Git repo that `.env.local` is ignored and `.env.example` is not. Scan of all 62 repo-candidate files found no publishable key value, JWT, test passwords or SMTP secrets; sensitive-looking words (`service_role`, `sb_secret_`, `postgres:postgres`) appear only in documentation warnings/descriptions (including this checklist) and Supabase’s default config comment. `.env.example` contains placeholder values and warnings only. The repository has no Git history/commits yet. |
+| SEC10 | Only Supabase URL and publishable key in env/browser | PASS | `.env.local` has exactly `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (local publishable key only). Vercel Production and Preview env vars hold only the two hosted public values (stored as Config); `src/` reads only those two `NEXT_PUBLIC_*` vars (plus `NODE_ENV` for the request origin); no service-role/secret key exists anywhere in the repo, Vercel env or app code. |
+| SEC11 | No secrets in Git; `.env.example` is a safe template | PASS | `.gitignore` has `.env*` and `!.env.example`; `git check-ignore` confirms `.env.local` and `.vercel/project.json` are ignored and `.env.example` is not. `.vercelignore` additionally excludes `.env*`, `.git`, `.vercel`, `node_modules`, `.next` and local Supabase state from Vercel CLI uploads. Scan of all 62 local repo-candidate files (before hosting) and a re-scan of 66 candidate files after hosting added `vercel.json`/`.vercelignore` found no hosted or local publishable key, JWT, database password, OIDC token, test password or SMTP secret in candidate files; sensitive-looking words (`service_role`, `sb_secret_`, `postgres:postgres`) appear only in documentation warnings/descriptions (including this checklist) and Supabase’s default config comment. (The ignored local Supabase CLI state under `supabase/.temp/` holds the local stack’s own generated keys, as expected.) `.env.example` contains placeholder values and warnings only. The repository has Git history (`7572857 Interation 1`) and a GitHub `origin`; hosting added uncommitted changes (`.gitignore` cleanup, `README.md`, `CHECKLIST.md`, `vercel.json`, `.vercelignore`). |
 | SEC12 | Formula-safe Excel text | PASS | `sanitizeSpreadsheetText` in `src/lib/export.ts` prefixes `'` when text starts (after any leading whitespace) with `=`, `+`, `-`, `@`, tab or CR, and strips XML-invalid control characters; only strings/numbers are written. Verified end-to-end in X9. |
 | SEC13 | Direct Server Action abuse blocked | PASS | `action-tests.mjs` 12/12 calling real action IDs over HTTP: no session → 307 `/login`, no DB write; archived exercise rejected for its owner (“This exercise has been removed and can’t log new sets.”); cross-user save/update/delete rejected; invalid weight/reps rejected before touching the DB; valid save/update/delete works. |
 | SEC14 | Safe email-link redirects and neutral auth responses | PASS | `/auth/confirm` only accepts `type` `email`/`recovery` and a `next` resolving to `/exercises` or `/reset-password` on an internal origin. Fresh HTTP checks: `/auth/confirm?next=//evil.example`, `?next=https://evil.example` and `?code=bogus-code&next=https://evil.example` all redirected (307) to the internal `/auth/auth-error`, never externally. Forgot-password always shows the same neutral notice; login failures are generic. |
@@ -186,18 +195,29 @@ test rows); test data was never committed and no credentials are stored in this 
 | Timezone UI checks (Playwright contexts) | PASS | Europe/London, Pacific/Honolulu, Asia/Tokyo: day headings, ordering, numbering, volume and last-session card adapted to browser timezone. |
 | In-app browser end-to-end flows | PASS | Auth (signup/confirm/login/logout/forgot/reset), allowlist rejection, picker (add/rename/remove/reuse, removed list), logger (validation, add/delete, failure/retry, Saved), history (edit/delete/renumber/volume, archived), signed-out/signed-in route guards, cross-user 404s. |
 | Live DB / RLS / hook queries | PASS | All 3 tables RLS on; 9 policies; grants as designed; hook `security invoker` with empty `search_path`; public schema usage only needed by `supabase_auth_admin`; `sets` has 6 columns and no stored set number/volume. |
-| Secret scan and ignore check | PASS | 62 repo-candidate files scanned; no key/JWT/test-password/SMTP secret values — sensitive words appear only in documentation warnings/descriptions; `.env.local` has only the two public values and is ignored by the verified `.gitignore` rule. |
+| Secret scan and ignore check | PASS | 62 local repo-candidate files scanned, then 66 after hosting; no hosted/local key, JWT, database password, OIDC token, test-password or SMTP secret values in candidate files — sensitive words appear only in documentation warnings/descriptions; `.env.local` has only the two public Supabase values and is ignored by `.gitignore`; `.vercel/project.json` is ignored. |
+| Hosted DB / RLS / hook checks (`hosted-*.mjs`, kept outside the repo) | PASS | Migration applied to `hyqenhdeeyqspqheszrg`; anon/publishable denied on all three tables (401 `42501`); allowlist row inserted; non-allowlisted signup → 403 and 0 users; allowlisted temporary signup created a user; two-user REST checks 22/22 (isolation, composite FK, constraints, `allowed_emails` inaccessible, no stored set number/volume). Details in §12 (H1–H3, H7). |
+| Live deployment smoke tests (in-app browser + `curl.exe` + downloaded workbook) | PASS | Live routes/guards, signup rejection in the UI, login, picker, logger save, history, real **Download Excel** download opened with ExcelJS, logout; see §12 (H6–H7). |
 
-## 12. Not verified (hosted / external steps)
+## 12. Hosted deployment verification
 
-These items need accounts and services outside this environment. Everything that can
-be prepared locally is present, and exact steps are in `README.md`.
+Hosted details: Vercel project `gymtrack` (scope `avanishumesh-6509s-projects`),
+production URL `https://gymtrack-sigma-nine.vercel.app`, functions in `bom1`;
+Supabase project `GymTrack` in the new `GymTrack` organization, ref
+`hyqenhdeeyqspqheszrg`, region `ap-south-1` (Mumbai); allowlisted email
+`tacticalslayer007@gmail.com`. Custom SMTP (Gmail) and both token-hash templates are
+active on the hosted project. Configured and verified on 31 December 2026.
 
-| ID | Item | Result | Why / what is needed |
+| ID | Item | Result | Evidence |
 | --- | --- | --- | --- |
-| N1 | Hosted Supabase project configuration: create project, apply migration, insert allowlist rows, enable the Before User Created hook, configure custom SMTP, paste the two email templates, set site/redirect URLs | NOT VERIFIED | No hosted Supabase project or credentials were available. Local equivalents (same migration, hook, templates and flows) passed; dashboard steps are documented in `README.md` §2. |
-| N2 | Real email delivery through a custom SMTP provider to a real inbox | NOT VERIFIED | No SMTP provider credentials were available. Confirmation and recovery emails were delivered and followed via local Mailpit, and the token-hash templates were exercised end-to-end. |
-| N3 | Push to GitHub, deploy on Vercel, and run live smoke tests against the hosted URL | NOT VERIFIED | Repository has no Git remote and no Vercel account/credentials were available. The production build passed locally; publishing and environment-variable steps are documented in `README.md` §3. |
+| H1 | Hosted Supabase project, migration and schema | PASS | New project `GymTrack` created in the new `GymTrack` organization (not the pre-existing organizations), region `ap-south-1`, status `ACTIVE_HEALTHY`, Postgres 17.12. `npx supabase db push --remote=hyqenhdeeyqspqheszrg` applied `20261231000000_init.sql`. Hosted REST checks: service role reads `allowed_emails`; `anon`/publishable requests to `allowed_emails`, `exercises` and `sets` are denied (401 `42501`); `sets` rows expose exactly `id, user_id, exercise_id, weight, reps, logged_at`; invalid weight (3 decimals), reps 0 and muscle group are rejected with 400. |
+| H2 | Hosted allowlist and Before User Created hook | PASS | `allowed_emails` contains only `tacticalslayer007@gmail.com`. Direct `POST /auth/v1/signup` with the hosted publishable key for a non-allowlisted address → HTTP 403 `{"code":403,"error_code":"unknown","msg":"This email is not on the GymTrack allowlist."}`; the Admin API listed 0 users and the denied email was absent. A temporarily allowlisted test address then signed up successfully (user created, unconfirmed). `supabase config push` set `auth.hook.before_user_created.enabled = true` and `uri = pg-functions://postgres/public/hook_restrict_signup_to_allowlist`. |
+| H3 | Hosted auth URLs and password policy | PASS | `supabase config push` (minimal config declaring only these properties) updated `site_url` to `https://gymtrack-sigma-nine.vercel.app`, `additional_redirect_urls` to `[https://gymtrack-sigma-nine.vercel.app/auth/confirm, http://localhost:3000/auth/confirm]` and `minimum_password_length` to 8; the follow-up `config diff` shows no remaining declared differences. Hosted-only defaults (email rate limit 1m / OTP length 8, MFA TOTP, SMS, pooler, storage vector) were reported as undeclared and left unchanged. |
+| H4 | Custom SMTP and token-hash templates on the hosted project | PASS | Gmail SMTP enabled by the user in the Supabase dashboard (**Authentication → Emails → SMTP Settings**); hosted remote config shows `enabled = true`, `host = smtp.gmail.com`, `port = 587`, `user`/`admin_email = tacticalslayer007@gmail.com`, `sender_name = GymTrack`, `rate_limit.email_sent = 30`; the SMTP password exists only in the dashboard. (Supabase shows a non-blocking warning that Gmail is a personal-mail provider; acceptable for a few users, documented in `README.md`.) With SMTP active, `supabase config push --yes` from the temporary minimal config saved the templates (4 properties updated): confirmation subject `Confirm your GymTrack email` + `supabase/templates/confirmation.html`; recovery subject `Reset your GymTrack password` + `supabase/templates/recovery.html` (token-hash `/auth/confirm` links). A follow-up `supabase config diff` reports 0 declared differences and 21 remote-only items (SMTP, hook, site URL, min password length, rate limit) that were left untouched. Prior to SMTP, the same push had been rejected atomically with HTTP 400 `entitlement_required` (`auth.email_templates`), which is why hosted emails used Supabase's built-in provider at first. |
+| H5 | Real email delivery to a real inbox on the hosted project | PASS | Live `/forgot-password` request for `tacticalslayer007@gmail.com` showed the neutral notice; the user received `Reset your GymTrack password` from `GymTrack <tacticalslayer007@gmail.com>` in their real Gmail inbox, opened the link through `/auth/confirm` → `/reset-password`, set a new password and logged in with it. Admin API afterwards: 1 auth user, `email = tacticalslayer007@gmail.com`, `email_confirmed_at = 2026-12-31T13:24:21.26493Z`, `last_sign_in_at = 2026-12-31T13:59:38.160045Z`; `allowed_emails` = that address only; 1 exercise and 3 sets created by the user. Note: the first hosted signup confirmation email was never delivered — the user row was created at 13:20:50Z under the built-in provider, whose probe returned HTTP 429 `over_email_send_rate_limit` ("email rate limit exceeded"), so the app showed its generic error; the account was confirmed once via Admin API `PUT /auth/v1/admin/users/{id}` `{email_confirm:true}` before SMTP was configured. Real-inbox click-through was therefore verified on the recovery template; the confirmation template is saved and active (H4) but a real-inbox confirmation click with a new signup was not separately repeated. |
+| H6 | Vercel production deployment, env vars, region and route guards | PASS | `vercel link` created project `gymtrack` (and connected the GitHub repo `avanishumesh/GymTrack`); `vercel env add` stored `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as Config for Production and Preview; `vercel --prod` built on Vercel (43s) and aliased `https://gymtrack-sigma-nine.vercel.app` (Ready). `vercel inspect` shows the functions deployed to `[bom1]`. Live signed-out checks: `/login`, `/signup`, `/auth/auth-error` → 200; `/exercises` → 307 to `/login`; `/api/export` → 401; `/auth/confirm` with a bogus/missing token or an external `next` → 307 to the internal `/auth/auth-error`. `.vercelignore` excluded `.env*` and local state from the upload. |
+| H7 | Live end-to-end smoke test, hosted RLS checks and cleanup | PASS | Hosted REST checks with two temporary users: 22/22 (own exercise/set insert and read work with `user_id` defaulted to `auth.uid()`; inserting or reassigning rows to the other user → 403; cross-user select sees 0 exercises/sets; cross-user update/delete affect 0 rows; a set on another user's exercise → 409; authenticated `allowed_emails` read → 403). Live browser (in-app): signup form with a non-allowlisted email → "This email is not on the GymTrack allowlist."; login as a temporarily confirmed user → `/exercises` → Upper body → Chest → exercise; logged `72.5 × 10` in the UI and saw "Saved" together with the earlier `60.5 × 8`; history showed `Today · Thu, 31 Dec 2026`, `Volume 1,209 kg`, `#1 60.5 × 8`, `#2 72.5 × 10`; clicking **Download Excel** saved `gymtrack-export-2026-12-31.xlsx` (6,866 bytes, XLSX MIME), whose `Sets` sheet held 3 rows (header + `60.5 × 8` and `72.5 × 10` with local times 17:20 and 17:21); logout returned to `/login`. Temporary test users and allowlist rows were deleted afterwards; state immediately after this cleanup: `allowed_emails` = `[tacticalslayer007@gmail.com]`, 0 auth users, 0 exercises, 0 sets (the real account created later is described in H5). |
+| H8 | GitHub push of the deployment files | NOT VERIFIED | Not required for the CLI deployment and not performed. `git status` shows uncommitted changes (`.gitignore` cleanup, `README.md`, `CHECKLIST.md`, new `vercel.json`, `.vercelignore`); Vercel is connected to `avanishumesh/GymTrack`, so pushing these files is optional and would trigger a GitHub-based deploy. |
 
 ### Verification scope notes
 
@@ -206,5 +226,13 @@ be prepared locally is present, and exact steps are in `README.md`.
   tapping a real on-screen keyboard.
 - Access-token expiry/refresh was verified by code inspection and normal session
   persistence, not by advancing the clock past `jwt_expiry`.
+- Hosted live browser checks ran in desktop Chromium. The real hosted email flow was
+  completed by the user in their own Gmail inbox and browser (recovery email → new
+  password → login, H5); a hosted confirmation email to a brand-new signup was not
+  separately observed end-to-end (the first signup confirmation failed under
+  Supabase's built-in provider before Gmail SMTP was configured, and that account was
+  confirmed via the Admin API). Supabase's custom-SMTP settings UI was configured by
+  the user in the dashboard; remote values were read back through the CLI rather
+  than screenshotted.
 - `PLAN.md` §9 records the resolved spec gaps (remove = archive, session = local day,
   numeric limits, sign-out after reset, timezone fallback, no extra features).

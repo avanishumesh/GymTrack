@@ -20,6 +20,96 @@ This README covers:
 
 ---
 
+## Live deployment (hosted)
+
+GymTrack v1 is deployed and the hosted project is configured:
+
+| | |
+| --- | --- |
+| App (production) | `https://gymtrack-sigma-nine.vercel.app` |
+| Vercel project | `gymtrack` (`avanishumesh-6509s-projects`), functions in `bom1` (Mumbai) |
+| Supabase project | **GymTrack** (org **GymTrack**), ref `hyqenhdeeyqspqheszrg`, region `ap-south-1` (Mumbai) |
+| Supabase API | `https://hyqenhdeeyqspqheszrg.supabase.co` |
+| Allowlisted email | `tacticalslayer007@gmail.com` (the only row in `allowed_emails`) |
+| Hosted account | 1 confirmed user, `tacticalslayer007@gmail.com` (signed in and using the app); no temporary test users or test data remain |
+
+Applied on 31 December 2026:
+
+- Migration `20261231000000_init.sql` pushed to the hosted database with
+  `npx supabase db push --remote=hyqenhdeeyqspqheszrg`: tables, RLS, grants and
+  the hook function.
+- **Before User Created** hook enabled for
+  `public.hook_restrict_signup_to_allowlist`; a live non-allowlisted signup
+  returns HTTP 403 and creates no user, and an allowlisted signup creates the
+  user.
+- **Custom SMTP** enabled in the Supabase dashboard with Gmail
+  (`smtp.gmail.com:587`, user and sender `tacticalslayer007@gmail.com`, sender
+  name `GymTrack`). The SMTP password lives only in the Supabase dashboard, not
+  in this repository, Vercel or the app.
+- **Email templates** saved on the hosted project: confirmation subject
+  `Confirm your GymTrack email` with `supabase/templates/confirmation.html`, and
+  recovery subject `Reset your GymTrack password` with
+  `supabase/templates/recovery.html`. Both use `/auth/confirm?token_hash=...`
+  links. They were pushed from a temporary minimal config once SMTP was active;
+  a follow-up `supabase config diff` reports 0 declared differences and leaves
+  hosted-only settings (including SMTP itself) untouched.
+- **Real email delivery verified:** a `/forgot-password` request for
+  `tacticalslayer007@gmail.com` showed the neutral notice, the user received
+  `Reset your GymTrack password` from `GymTrack <tacticalslayer007@gmail.com>` in
+  their Gmail inbox, opened the link, set a new password and logged in
+  (`last_sign_in_at` 2026-12-31T13:59:38Z). They have since added their own
+  exercises and sets on the hosted app.
+- Auth **Site URL** set to the production URL; redirect allowlist includes
+  `https://gymtrack-sigma-nine.vercel.app/auth/confirm` and
+  `http://localhost:3000/auth/confirm`; minimum password length 8. Hosted
+  defaults that the local config does not share (rate limits, OTP length, MFA,
+  pooler, storage) were deliberately left unchanged.
+- Vercel **Production** and **Preview** environment variables
+  `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` set to
+  the hosted project's public values. No secret or `service_role` key is stored
+  in Vercel, this repository, or the app.
+- `vercel.json` pins functions to `bom1`; `.vercelignore` keeps env files and
+  local state out of CLI uploads. The Vercel project is connected to the
+  `avanishumesh/GymTrack` GitHub repository, so a push there also deploys. The
+  repository has an existing commit (`Interation 1`).
+
+Notes:
+
+- **First signup and confirmation.** The first signup for
+  `tacticalslayer007@gmail.com` created the user but showed "Could not create
+  your account. Please try again." because the project was still on Supabase's
+  built-in email provider, which refused to send the confirmation email
+  (2 emails/hour, team-member addresses only). The account was confirmed once
+  via the Admin API (`email_confirmed_at` 2026-12-31T13:24:21Z); the app's
+  signup flow was not changed. New allowlisted signups will now send
+  confirmation through the configured Gmail SMTP and the token-hash
+  confirmation template (that confirmation-to-inbox path has not yet been
+  separately re-tested with a new signup; the recovery path above was verified
+  end-to-end).
+- **Gmail SMTP caveat.** Gmail is a personal-mail provider; Supabase shows a
+  non-blocking warning and email is subject to Gmail's sending limits and spam
+  filtering. This is fine for a couple of users. For more users, configure a
+  transactional provider (Resend, Brevo, Postmark, …) with a verified domain in
+  the same **Authentication → Emails → SMTP Settings** form; the templates and
+  app do not change.
+- `supabase/config.jsonc` in this repository describes the **local** stack
+  (localhost URLs). Do not run `supabase config push` from the repository root
+  against the hosted project: it would overwrite the hosted site URL/redirects
+  and unrelated hosted defaults. Hosted auth settings were pushed from a
+  temporary minimal config that declared only the intended settings.
+
+Still pending:
+
+- Committing and pushing the uncommitted repository changes (`.gitignore`
+  cleanup, `README.md`, `CHECKLIST.md`, `vercel.json`, `.vercelignore`) to
+  `avanishumesh/GymTrack`. The live deployment was uploaded with the Vercel
+  CLI and does not depend on the push; the GitHub connection deploys future
+  pushes.
+
+The from-scratch procedures for any new environment remain in §2 and §3.
+
+---
+
 ## 1. Local setup with Supabase (Docker)
 
 This is the fastest way to run the whole app and is how it was verified.
@@ -132,9 +222,11 @@ Local-only notes:
 
 ## 2. Hosted Supabase setup (dashboard steps)
 
-These steps are **not automatic** from this repository: the hosted project
-needs the migration and dashboard settings applied once. Exact menu labels can
-shift slightly in Supabase's dashboard; the setting names are stable.
+These steps are **not automatic** from this repository: a hosted project
+needs the migration and dashboard settings applied once. The live project has
+all of these applied, including custom SMTP (Gmail) and the two token-hash
+email templates — see **Live deployment** above. Exact menu labels can shift
+slightly in Supabase's dashboard; the setting names are stable.
 
 1. **Create the project** in the Supabase dashboard and wait for it to become
    healthy. From **Project Settings → API Keys** (or Connect), copy the
@@ -238,8 +330,8 @@ and deploy.
 
 ## 3. GitHub and Vercel deployment
 
-This repository was prepared locally and is not already pushed to GitHub or
-deployed. To publish it:
+The app is already deployed at `https://gymtrack-sigma-nine.vercel.app` (see
+**Live deployment** above). To reproduce or move the deployment:
 
 1. **Review what will be committed**
 
@@ -269,8 +361,8 @@ deployed. To publish it:
 
    - New Project → import the GitHub repository. Framework preset: Next.js.
      Build command `npm run build`; install command `npm install`.
-   - Add environment variables for **Production**, **Preview** and
-     **Development**:
+   - Add environment variables for **Production** and **Preview** (and
+     **Development** if you use `vercel dev`):
 
      | Name | Value |
      | --- | --- |
@@ -279,7 +371,20 @@ deployed. To publish it:
 
    - Do not add database passwords, Supabase secret/service_role keys, or SMTP
      credentials to Vercel. The app never needs them.
-   - Deploy.
+   - Deploy. With the Vercel CLI (how the current deployment was made, without
+     requiring a Git push):
+
+     ```bash
+     npx --yes vercel@latest link --yes --project gymtrack
+     npx --yes vercel@latest env add NEXT_PUBLIC_SUPABASE_URL --environment production,preview --value "https://<project-ref>.supabase.co" --yes
+     npx --yes vercel@latest env add NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY --environment production,preview --value "sb_publishable_..." --yes
+     npx --yes vercel@latest --prod --yes
+     ```
+
+     `.vercelignore` prevents `.env*` files and local state from being uploaded;
+     `vercel.json` sets the function region (`bom1`). `vercel link` may append a
+     local-only `VERCEL_OIDC_TOKEN` line to `.env.local`; it is not needed by the
+     Next.js app and `.env.local` stays gitignored.
 
 4. **Point Supabase at the deployed URL**
 
@@ -397,6 +502,8 @@ CHECKLIST.md                Requirement-by-requirement verification with evidenc
 supabase/migrations/        Schema, RLS, grants and allowlist hook SQL
 supabase/config.jsonc       Local Supabase stack, hook, templates and auth config
 supabase/templates/         Confirmation and recovery email HTML
+vercel.json                 Vercel function region (bom1)
+.vercelignore               Files kept out of Vercel CLI uploads
 src/proxy.ts                Next 16 Proxy: session refresh + route guards
 src/app/(auth)/             Login, signup, forgot password, reset password
 src/app/auth/confirm/       Email token-hash confirmation Route Handler
@@ -449,13 +556,47 @@ evidence. Summary of what was verified locally:
   colours only, IBM Plex Mono loaded, no gradients/box-shadows/text-shadows,
   buttons/inputs meeting the 44px tap-target minimum.
 
-Not verified here (hosted/external steps):
+Hosted deployment verified on 31 December 2026 against
+`https://gymtrack-sigma-nine.vercel.app` and project `hyqenhdeeyqspqheszrg`:
 
-- Creating the hosted Supabase project and clicking through its dashboard
-  (migration, allowlist, hook enablement, custom SMTP, templates, redirect
-  URLs). The SQL, templates and exact steps are provided above.
-- Delivering real email through a custom SMTP provider; only local Mailpit
-  delivery, confirmation and recovery links were exercised.
-- Pushing to GitHub or deploying to Vercel, and testing against the live
-  `https://<project-ref>.supabase.co` project. The repository is ready for
-  those steps.
+- Public routes while signed out: `/login`, `/signup`, `/auth/auth-error` →
+  200; `/exercises` → 307 to `/login`; `/api/export` → 401; `/auth/confirm`
+  with a bogus/missing token or an external `next` → 307 to the internal
+  `/auth/auth-error`.
+- Allowlist hook: direct signup for a non-allowlisted address → HTTP 403
+  "This email is not on the GymTrack allowlist." and no user created; the live
+  signup form shows the same message; allowlisted signup creates a user.
+- Hosted RLS and constraints, 22/22 checks with two temporary users: own-data
+  reads/writes work, inserting or reassigning rows to another user → 403,
+  cross-user update/delete affect zero rows, a set cannot reference another
+  user's exercise (409), authenticated users cannot read `allowed_emails`
+  (403), and bad weight/reps/muscle group values are rejected (400); `sets`
+  exposes only `id, user_id, exercise_id, weight, reps, logged_at`.
+- Live browser flow with a temporary confirmed user: log in → picker → log a
+  set in the UI (`72.5 × 10`, "Saved") → history shows `Today`, volume and set
+  numbers → **Download Excel** saved `gymtrack-export-2026-12-31.xlsx`
+  (6,866 bytes; workbook contained both sets with local date/time) → log out
+  returns to `/login`.
+- Custom SMTP and email templates: Gmail SMTP (`smtp.gmail.com:587`, sender
+  `GymTrack <tacticalslayer007@gmail.com>`) is active on the hosted project,
+  and both token-hash templates (confirmation and recovery) are saved; a
+  follow-up `config diff` reports 0 declared differences.
+- Real inbox delivery: a `/forgot-password` request for
+  `tacticalslayer007@gmail.com` sent `Reset your GymTrack password` to the
+  user's Gmail inbox; the user opened the link, set a new password and logged
+  in. (The hosted confirmation template is saved but a real-inbox confirmation
+  click was not separately observed: the first signup confirmation failed
+  while the project was still on the built-in email provider, so that account
+  was confirmed once via the Admin API before SMTP was enabled.)
+- Hosted functions run in `bom1` (Mumbai). Temporary test users and allowlist
+  rows were deleted after the checks. Final hosted state: one confirmed user
+  (`tacticalslayer007@gmail.com`, `last_sign_in_at` 2026-12-31T13:59:38Z),
+  `allowed_emails` holding only that address, and only the user's own
+  exercises and sets — no temporary test accounts or test data remain.
+
+Not yet verified on the hosted deployment:
+
+- Pushing the new deployment files (`.vercelignore`, `vercel.json`, the
+  `.gitignore` cleanup, and the updated `README.md` / `CHECKLIST.md`) to
+  GitHub. The current deployment was uploaded with the Vercel CLI; the Vercel
+  project is linked to the GitHub repository for future pushes.

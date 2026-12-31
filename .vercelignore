@@ -1,0 +1,17 @@
+# Local environment files are never uploaded; Vercel injects project env vars.
+.env
+.env.*
+.env.local
+
+# Dependencies and build output
+node_modules
+.next
+out
+coverage
+*.tsbuildinfo
+
+# Local tooling state
+.git
+.vercel
+supabase/.temp
+supabase/.branches
