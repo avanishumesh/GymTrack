@@ -2,11 +2,13 @@
 
 GymTrack is a phone-first weight, set and rep logger. Pick a category → muscle
 group → exercise, log sets with a numeric keypad, review history grouped by local
-day, and download your own data as an Excel workbook.
+day, check today's Daily summary and the day-by-day Workout calendar, and
+download your own data as an Excel workbook.
 
-The v1 scope is deliberately small: authentication, a per-user exercise picker,
-the set logger, history and Excel export. There are no charts, no sharing, no
-offline sync, no native app, no admin panel and no emailing of exports.
+The scope is deliberately small: authentication, a per-user exercise picker,
+the set logger, per-exercise history, a daily summary, a workout calendar and
+Excel export. There are no charts, no sharing, no offline sync, no native app,
+no admin panel and no emailing of exports.
 
 This README covers:
 
@@ -508,10 +510,14 @@ src/proxy.ts                Next 16 Proxy: session refresh + route guards
 src/app/(auth)/             Login, signup, forgot password, reset password
 src/app/auth/confirm/       Email token-hash confirmation Route Handler
 src/app/(app)/exercises/    Picker, set logger, history pages
+src/app/(app)/summary/      Daily summary page (today, all exercises)
+src/app/(app)/calendar/     Workout calendar page (day-by-day history)
+src/components/app-nav.tsx  Exercises / Daily summary / Calendar navigation
 src/app/api/export/         Excel export Route Handler
 src/lib/actions/            Server Actions (auth, exercises, sets)
 src/lib/export.ts           ExcelJS workbook + formula-safe text sanitiser
 src/lib/history.ts          Local-day grouping, derived numbers/volume
+src/lib/summary.ts          Cross-exercise day grouping for summary/calendar
 src/app/globals.css         The single place defining the colour palette
 ```
 

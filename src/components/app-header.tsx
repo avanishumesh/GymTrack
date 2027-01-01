@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { AppNav } from "@/components/app-nav";
 import { logoutAction } from "@/lib/actions/auth";
 
 export function AppHeader({ email }: { email: string | null }) {
@@ -8,7 +9,7 @@ export function AppHeader({ email }: { email: string | null }) {
       <div className="mx-auto flex h-16 w-full max-w-2xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link
           href="/exercises"
-          className="shrink-0 text-lg font-semibold tracking-tight text-ink"
+          className="inline-flex min-h-11 shrink-0 items-center text-lg font-semibold tracking-tight text-ink"
         >
           GymTrack
         </Link>
@@ -31,6 +32,7 @@ export function AppHeader({ email }: { email: string | null }) {
           </form>
         </div>
       </div>
+      <AppNav />
     </header>
   );
 }

@@ -211,6 +211,11 @@ function GroupView({
   setExercises: (updater: (previous: ExerciseRecord[]) => ExerciseRecord[]) => void;
 }) {
   const current = getCategoryByKey(category);
+  // Exercises live under exactly one muscle group: only show this group's
+  // exercises here, even though add/rename/remove update the full list.
+  const groupActive = active.filter(
+    (exercise) => exercise.muscle_group === group,
+  );
   const groupArchived = archived.filter(
     (exercise) => exercise.muscle_group === group,
   );
@@ -378,15 +383,15 @@ function GroupView({
 
       <section className="mt-8">
         <h3 className="text-sm text-muted">
-          Exercises{active.length > 0 ? ` (${active.length})` : ""}
+          Exercises{groupActive.length > 0 ? ` (${groupActive.length})` : ""}
         </h3>
-        {active.length === 0 ? (
+        {groupActive.length === 0 ? (
           <p className={`${cardClass} mt-3 px-4 py-5 text-sm leading-relaxed text-muted`}>
             No exercises in {group} yet. Add your first one above.
           </p>
         ) : (
           <ul className="mt-3 space-y-3">
-            {active.map((exercise) => (
+            {groupActive.map((exercise) => (
               <li key={exercise.id} className={`${cardClass} px-4 py-3`}>
                 {editingId === exercise.id ? (
                   <form
